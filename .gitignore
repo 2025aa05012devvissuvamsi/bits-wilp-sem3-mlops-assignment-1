@@ -1,0 +1,57 @@
+# --- Claude Code (skills, settings, local memory) ---
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# --- Course material ---
+MLOps Assignment 01 2026.pdf
+A01 FAQs.pdf
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+
+# --- Secrets / local config ---
+.env
+.env.*
+*.pem
+*.key
+kubeconfig*
+.kube/
+
+# --- MLflow (local tracking store) ---
+mlflow.db
+mlruns/
+mlartifacts/
+
+# --- Testing / lint caches ---
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+
+# --- Raw data (re-downloaded by script; cleaned CSV in data/processed/ IS committed) ---
+data/raw/
+
+# --- Helm ---
+helm/**/charts/*.tgz
+
+# --- IDE / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
