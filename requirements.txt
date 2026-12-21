@@ -1,0 +1,27 @@
+# Data, modelling and tracking
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.10.0
+xgboost==3.4.1
+mlflow==3.19.0
+joblib==1.6.0
+pyyaml==6.0.5
+
+# EDA and plots
+matplotlib==3.11.2
+seaborn==0.13.2
+jupyterlab==4.7.0
+ipykernel==7.4.0
+
+# Serving and monitoring
+fastapi==0.168.3
+uvicorn==0.58.0
+pydantic==2.14.4
+prometheus-client==0.27.0
+
+# Testing and linting
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx==0.29.0
+ruff==0.17.8
