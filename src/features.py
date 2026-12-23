@@ -26,7 +26,8 @@ TARGET = "target"
 def load_dataset(path=PROCESSED_CSV) -> tuple[pd.DataFrame, pd.Series]:
     """Return features and target, with exact duplicate records removed."""
     frame = pd.read_csv(path).drop_duplicates()
-    return frame[FEATURES], frame[TARGET]
+    # All features as float so any of them can hold a missing value at prediction time.
+    return frame[FEATURES].astype(float), frame[TARGET]
 
 
 def build_preprocessor() -> ColumnTransformer:

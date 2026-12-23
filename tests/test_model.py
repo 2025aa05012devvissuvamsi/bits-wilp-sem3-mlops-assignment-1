@@ -1,8 +1,10 @@
+import joblib
+import mlflow
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
-from src import features, train
+from src import evaluate, features, train
 
 
 def sample_patients() -> pd.DataFrame:
@@ -46,7 +48,29 @@ def test_load_dataset_drops_duplicates_and_site():
 def test_evaluate_reports_all_metrics_between_zero_and_one():
     x, y = features.load_dataset()
     search = train.tune(LogisticRegression(max_iter=1000), {"model__alpha": [1.0]}, x, y)
-    metrics = train.evaluate(search, x, y)
+    metrics = evaluate.evaluate(search, x, y)
     assert set(metrics) == {"accuracy", "precision", "recall", "f1", "roc_auc"}
     assert all(0 <= value <= 1 for value in metrics.values())
     assert metrics["roc_auc"] > 0.8
+
+
+def test_training_logs_runs_and_saves_a_working_model(tmp_path, monkeypatch):
+    monkeypatch.setattr(train, "TRACKING_URI", f"sqlite:///{(tmp_path / 'mlflow.db').as_posix()}")
+    monkeypatch.setattr(train, "ARTIFACT_DIR", tmp_path / "mlruns")
+    monkeypatch.setattr(train, "MODEL_PATH", tmp_path / "model.joblib")
+    monkeypatch.setattr(train, "COMPARISON_CSV", tmp_path / "comparison.csv")
+    monkeypatch.setattr(
+        train,
+        "CANDIDATES",
+        {"logistic_regression": (LogisticRegression(max_iter=1000), {"model__alpha": [1.0]})},
+    )
+
+    train.main()
+
+    runs = mlflow.search_runs(experiment_names=[train.EXPERIMENT_NAME])
+    assert len(runs) == 1
+    assert runs.loc[0, "metrics.test_roc_auc"] > 0.8
+
+    model = joblib.load(tmp_path / "model.joblib")
+    x, _ = features.load_dataset()
+    assert set(model.predict(x.head(5))) <= {0, 1}

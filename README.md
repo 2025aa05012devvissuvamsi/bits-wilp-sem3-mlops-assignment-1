@@ -35,6 +35,18 @@ Compares two models on an 80/20 stratified split:
 
 Both share one preprocessing pipeline (median imputation and scaling for numeric features, most-frequent imputation and one-hot encoding for categorical ones). Each model is tuned with `GridSearchCV` using 5-fold stratified cross-validation on ROC-AUC, then scored on the held-out test set for accuracy, precision, recall, F1 and ROC-AUC. Results are written to `report/model_comparison.csv`.
 
+The model with the best cross-validated ROC-AUC is saved, preprocessing included, to `models/heart_model.joblib`. This single file is what the API loads.
+
+### Experiment tracking
+
+Every model is logged to MLflow as its own run (experiment `heart-disease-risk`): best hyperparameters, CV and test metrics, ROC curve, confusion matrix and the fitted pipeline. Runs are stored locally in `mlflow.db` and `mlruns/`.
+
+```powershell
+mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000
+```
+
+Then open http://127.0.0.1:5000.
+
 ## Tests and lint
 
 ```powershell
