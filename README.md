@@ -22,6 +22,19 @@ python -m src.data
 
 Downloads the four raw files from the UCI repository into `data/raw/`, verifies each SHA-256 checksum, validates every column against the documented value ranges and writes `data/processed/heart_uci_combined.csv`.
 
+## Training
+
+```powershell
+python -m src.train
+```
+
+Compares two models on an 80/20 stratified split:
+
+- **Logistic Regression**: simple, interpretable baseline
+- **Random Forest**: captures non-linear effects and interactions
+
+Both share one preprocessing pipeline (median imputation and scaling for numeric features, most-frequent imputation and one-hot encoding for categorical ones). Each model is tuned with `GridSearchCV` using 5-fold stratified cross-validation on ROC-AUC, then scored on the held-out test set for accuracy, precision, recall, F1 and ROC-AUC. Results are written to `report/model_comparison.csv`.
+
 ## Tests and lint
 
 ```powershell
