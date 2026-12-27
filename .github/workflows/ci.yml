@@ -63,7 +63,10 @@ jobs:
           name: training-results
 
       - name: Build image
-        run: docker build -t heart-api:ci .
+        # The source label links the GHCR package to this repository so the workflow may push to it.
+        run: |
+          docker build -t heart-api:ci \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" .
 
       - name: Smoke test the container
         run: |
