@@ -89,6 +89,22 @@ The image is based on `python:3.15-slim`, installs only the serving dependencies
 
 Any lint error, failing test, quality-gate failure or failed smoke test stops the pipeline. The workflow uses only the built-in `GITHUB_TOKEN`; package write access is granted to the docker job alone.
 
+## Kubernetes deployment
+
+Runs on Docker Desktop's built-in Kubernetes using the image CI pushed to GHCR.
+
+```powershell
+kubectl config use-context docker-desktop
+kubectl apply -f k8s/
+kubectl rollout status deployment/heart-api
+kubectl get pods,svc -l app=heart-api
+```
+
+- `k8s/deployment.yaml`: 2 replicas of the CI-built image (pinned to its commit SHA), readiness and liveness probes on `/health`, CPU and memory limits, non-root and read-only container.
+- `k8s/service.yaml`: a `LoadBalancer` Service; Docker Desktop publishes it at http://localhost:8080.
+
+To deploy a newer build, replace the image tag in `k8s/deployment.yaml` with the commit SHA from the CI run summary and apply again. To remove everything: `kubectl delete -f k8s/`.
+
 ## Tests and lint
 
 ```powershell
