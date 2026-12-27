@@ -47,6 +47,30 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000
 
 Then open http://127.0.0.1:5000.
 
+## API
+
+```powershell
+uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /predict` | Patient details in, `prediction` (0/1), `label` and `confidence` out |
+| `GET /health` | `200` when the model is loaded, `503` otherwise |
+| `GET /metrics` | Prometheus metrics: request counts, latency, predictions by label |
+| `GET /docs` | Interactive API documentation |
+
+Input is validated strictly: every field is required, values must be within the documented UCI ranges, and unknown fields are rejected with `422`. Each request is written to stdout as one JSON log line; patient details are never logged.
+
+Example request:
+
+```powershell
+$patient = @{ age = 63; sex = 1; chest_pain_type = 1; resting_bp = 145; cholesterol = 233;
+  fasting_blood_sugar = 1; rest_ecg = 2; max_heart_rate = 150; exercise_angina = 0;
+  st_depression = 2.3; st_slope = 3; major_vessels = 0; thalassemia = 6 } | ConvertTo-Json
+Invoke-RestMethod -Uri http://127.0.0.1:8000/predict -Method Post -Body $patient -ContentType "application/json"
+```
+
 ## Tests and lint
 
 ```powershell
