@@ -71,6 +71,15 @@ $patient = @{ age = 63; sex = 1; chest_pain_type = 1; resting_bp = 145; choleste
 Invoke-RestMethod -Uri http://127.0.0.1:8000/predict -Method Post -Body $patient -ContentType "application/json"
 ```
 
+## Docker
+
+```powershell
+docker build -t heart-api:dev .
+docker run --rm -p 127.0.0.1:8000:8000 heart-api:dev
+```
+
+The image is based on `python:3.15-slim`, installs only the serving dependencies from `requirements-api.txt` (same versions as training, so the model loads cleanly) and contains just the `api/` code and the saved model. It runs as a non-root user. Publishing on `127.0.0.1` keeps the API reachable from this machine only.
+
 ## Tests and lint
 
 ```powershell

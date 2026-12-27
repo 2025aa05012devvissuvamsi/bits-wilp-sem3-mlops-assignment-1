@@ -6,8 +6,8 @@ venv
 .vscode
 .idea
 .python-version
-__pycache__
-*.py[cod]
+**/__pycache__
+**/*.py[cod]
 .pytest_cache
 .ruff_cache
 .coverage
