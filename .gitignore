@@ -55,3 +55,6 @@ helm/**/charts/*.tgz
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# --- CI test report ---
+test-results.xml

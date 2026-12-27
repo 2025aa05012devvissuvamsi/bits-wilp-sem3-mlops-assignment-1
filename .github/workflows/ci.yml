@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-train:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Test
+        run: pytest --cov=src --cov=api --cov-report=term --cov-report=xml --junitxml=test-results.xml
+
+      - name: Train models and check quality gate
+        run: python -m src.train
+
+      - name: Upload model, MLflow runs and reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: training-results
+          path: |
+            models/heart_model.joblib
+            report/model_comparison.csv
+            mlflow.db
+            mlruns/
+            test-results.xml
+            coverage.xml
+          if-no-files-found: warn
+
+  docker:
+    needs: test-and-train
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Use the model trained in this run
+        uses: actions/download-artifact@v8
+        with:
+          name: training-results
+
+      - name: Build image
+        run: docker build -t heart-api:ci .
+
+      - name: Smoke test the container
+        run: |
+          docker run -d --name heart-api -p 8000:8000 heart-api:ci
+          for attempt in $(seq 1 30); do
+            curl -sf http://localhost:8000/health && break
+            sleep 1
+          done
+          curl -sf -X POST http://localhost:8000/predict \
+            -H "content-type: application/json" \
+            -d '{"age": 63, "sex": 1, "chest_pain_type": 1, "resting_bp": 145, "cholesterol": 233,
+                 "fasting_blood_sugar": 1, "rest_ecg": 2, "max_heart_rate": 150, "exercise_angina": 0,
+                 "st_depression": 2.3, "st_slope": 3, "major_vessels": 0, "thalassemia": 6}' \
+            | tee prediction.json
+          grep -q '"prediction"' prediction.json
+
+      - name: Container logs
+        if: always()
+        run: docker logs heart-api
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image
+        if: github.event_name == 'push'
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/heart-api"
+          docker tag heart-api:ci "$image:${GITHUB_SHA}"
+          docker tag heart-api:ci "$image:latest"
+          docker push "$image:${GITHUB_SHA}"
+          docker push "$image:latest"
+          echo "Pushed $image:${GITHUB_SHA}" >> "$GITHUB_STEP_SUMMARY"

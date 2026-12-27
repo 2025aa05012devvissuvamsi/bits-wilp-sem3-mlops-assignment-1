@@ -2,6 +2,7 @@ import joblib
 import mlflow
 import numpy as np
 import pandas as pd
+import pytest
 from sklearn.linear_model import LogisticRegression
 
 from src import evaluate, features, train
@@ -54,7 +55,9 @@ def test_evaluate_reports_all_metrics_between_zero_and_one():
     assert metrics["roc_auc"] > 0.8
 
 
-def test_training_logs_runs_and_saves_a_working_model(tmp_path, monkeypatch):
+@pytest.fixture
+def quick_training(tmp_path, monkeypatch):
+    """Point training at a temporary folder and a single fast model."""
     monkeypatch.setattr(train, "TRACKING_URI", f"sqlite:///{(tmp_path / 'mlflow.db').as_posix()}")
     monkeypatch.setattr(train, "ARTIFACT_DIR", tmp_path / "mlruns")
     monkeypatch.setattr(train, "MODEL_PATH", tmp_path / "model.joblib")
@@ -64,13 +67,23 @@ def test_training_logs_runs_and_saves_a_working_model(tmp_path, monkeypatch):
         "CANDIDATES",
         {"logistic_regression": (LogisticRegression(max_iter=1000), {"model__alpha": [1.0]})},
     )
+    return tmp_path
 
+
+def test_training_logs_runs_and_saves_a_working_model(quick_training):
     train.main()
 
     runs = mlflow.search_runs(experiment_names=[train.EXPERIMENT_NAME])
     assert len(runs) == 1
     assert runs.loc[0, "metrics.test_roc_auc"] > 0.8
 
-    model = joblib.load(tmp_path / "model.joblib")
+    model = joblib.load(quick_training / "model.joblib")
     x, _ = features.load_dataset()
     assert set(model.predict(x.head(5))) <= {0, 1}
+
+
+def test_quality_gate_blocks_a_weak_model(quick_training, monkeypatch):
+    monkeypatch.setattr(train, "MIN_TEST_ROC_AUC", 0.99)
+    with pytest.raises(SystemExit, match="Quality gate failed"):
+        train.main()
+    assert not (quick_training / "model.joblib").exists()

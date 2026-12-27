@@ -80,6 +80,15 @@ docker run --rm -p 127.0.0.1:8000:8000 heart-api:dev
 
 The image is based on `python:3.15-slim`, installs only the serving dependencies from `requirements-api.txt` (same versions as training, so the model loads cleanly) and contains just the `api/` code and the saved model. It runs as a non-root user. Publishing on `127.0.0.1` keeps the API reachable from this machine only.
 
+## CI pipeline
+
+`.github/workflows/ci.yml` runs on every push and pull request to `main`, on GitHub-hosted runners:
+
+1. **test-and-train**: install dependencies, lint (`ruff`), run the tests with coverage, then train both models. Training fails the run if the best model's test ROC-AUC is below 0.85 (the quality gate). The model, MLflow runs, comparison table, test results and coverage report are uploaded as the `training-results` artifact.
+2. **docker**: build the image with the model trained in step 1, start the container and call `/health` and `/predict`. On pushes to `main` the image is pushed to `ghcr.io/<owner>/heart-api` tagged with the commit SHA and `latest`.
+
+Any lint error, failing test, quality-gate failure or failed smoke test stops the pipeline. The workflow uses only the built-in `GITHUB_TOKEN`; package write access is granted to the docker job alone.
+
 ## Tests and lint
 
 ```powershell

@@ -16,6 +16,8 @@ from src.features import build_preprocessor, load_dataset
 RANDOM_STATE = 42
 TEST_SIZE = 0.2
 CV_FOLDS = 5
+# The best model must reach this on the held-out test set, otherwise training fails.
+MIN_TEST_ROC_AUC = 0.85
 
 TRACKING_URI = f"sqlite:///{(REPO_ROOT / 'mlflow.db').as_posix()}"
 ARTIFACT_DIR = REPO_ROOT / "mlruns"
@@ -109,16 +111,21 @@ def main() -> None:
     comparison = pd.DataFrame(results).set_index("model")
     best = comparison["cv_roc_auc"].idxmax()
 
-    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(comparison.loc[best, "pipeline"], MODEL_PATH)
-
     table = comparison.drop(columns="pipeline").round(3)
     COMPARISON_CSV.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(COMPARISON_CSV)
-
     print(table.drop(columns="best_params").to_string())
     print(f"\nBest model by cross-validated ROC-AUC: {best}")
-    print(f"Saved to {MODEL_PATH}")
+
+    best_auc = comparison.loc[best, "test_roc_auc"]
+    if best_auc < MIN_TEST_ROC_AUC:
+        raise SystemExit(
+            f"Quality gate failed: test ROC-AUC {best_auc:.3f} is below {MIN_TEST_ROC_AUC}"
+        )
+
+    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(comparison.loc[best, "pipeline"], MODEL_PATH)
+    print(f"Quality gate passed (test ROC-AUC {best_auc:.3f}). Saved to {MODEL_PATH}")
 
 
 if __name__ == "__main__":
