@@ -1,0 +1,41 @@
+# Values for the kube-prometheus-stack chart (version 96.14.1).
+# Trimmed to what this project needs: Prometheus scraping the heart-api pods
+# and Grafana showing one dashboard. Cluster-wide component monitoring is off
+# to keep the single-node Docker Desktop cluster light.
+
+alertmanager:
+  enabled: false
+
+defaultRules:
+  create: false
+
+kubernetesServiceMonitors:
+  enabled: false
+
+kubeStateMetrics:
+  enabled: false
+
+nodeExporter:
+  enabled: false
+
+prometheusOperator:
+  # The webhook only validates alert rules, which are not used here.
+  admissionWebhooks:
+    enabled: false
+  # TLS was only needed for that webhook.
+  tls:
+    enabled: false
+
+prometheus:
+  prometheusSpec:
+    # Pick up our PodMonitor even though it is not part of this Helm release.
+    podMonitorSelectorNilUsesHelmValues: false
+    retention: 2d
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {cpu: 500m, memory: 1Gi}
+
+grafana:
+  # Only our own dashboard, loaded from a labelled ConfigMap.
+  defaultDashboardsEnabled: false
+  # No admin password here: the chart generates one and stores it in a Secret.
